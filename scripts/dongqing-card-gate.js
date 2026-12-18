@@ -199,4 +199,62 @@
 
   refreshBtn();
   setInterval(refreshBtn, 30000);
+
+  // ---------- PWA：安装按钮 + 离线缓存 ----------
+  var standalone =
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+  var deferredPrompt = null;
+  var installBtn = document.createElement('button');
+  installBtn.id = 'cardInstallBtn';
+  installBtn.type = 'button';
+  installBtn.innerHTML = '<span style="font-size:16px;line-height:1">↓</span><span>安装应用</span>';
+  installBtn.style.cssText = [
+    'position:fixed', 'right:16px', 'bottom:18px', 'z-index:9998', 'display:none',
+    'align-items:center', 'gap:8px', 'padding:12px 18px', 'border:0', 'border-radius:999px',
+    'background:linear-gradient(135deg,#a855f7,#3b82f6)', 'color:#fff', 'font-size:15px',
+    'font-weight:600', 'box-shadow:0 10px 24px rgba(59,130,246,.35)', 'cursor:pointer',
+    'font-family:inherit'
+  ].join(';');
+  document.body.appendChild(installBtn);
+
+  function showInstall() {
+    if (!standalone) installBtn.style.display = 'inline-flex';
+  }
+  function hideInstall() {
+    installBtn.style.display = 'none';
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstall();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    hideInstall();
+  });
+  installBtn.addEventListener('click', function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () {
+        deferredPrompt = null;
+        hideInstall();
+      });
+      return;
+    }
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIOS) {
+      alert('添加到主屏幕：点浏览器底部「分享」按钮，再选「添加到主屏幕」。');
+    } else {
+      alert('当前浏览器不支持一键安装，请在浏览器菜单里选「添加到主屏幕」或「安装应用」。');
+    }
+  });
+  if (!standalone) showInstall();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw-bead.js').catch(function () {});
+    });
+  }
 })();
