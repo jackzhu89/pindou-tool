@@ -71,7 +71,10 @@
     '#cardCancel{background:#eef2f8;color:#3c4a60}',
     '#cardSubmit{background:#145fcf;color:#fff}',
     '#cardSubmit:disabled{opacity:.6}',
-    '.cardFoot{font-size:11px;color:#93a0b4;margin-top:10px}'
+    '.cardFoot{font-size:11px;color:#93a0b4;margin-top:10px}',
+    '.cardGateShort{display:none}',
+    '@media(max-width:860px){.head{flex-wrap:wrap!important}.actions{flex-wrap:wrap!important;justify-content:flex-end}.identity{min-width:0}}',
+    '@media(max-width:700px){#cardGateBtn{padding:6px 10px!important;font-size:12px!important}.cardGateLong{display:none}.cardGateShort{display:inline}}'
   ].join('\n');
   document.head.appendChild(style);
 
@@ -80,6 +83,9 @@
   gateBtn.id = 'cardGateBtn';
   gateBtn.type = 'button';
   gateBtn.title = '点击输入卡密';
+  gateBtn.innerHTML = '<span class="cardGateLong"></span><span class="cardGateShort"></span>';
+  var gateLong = gateBtn.querySelector('.cardGateLong');
+  var gateShort = gateBtn.querySelector('.cardGateShort');
   var actions = $('.actions');
   if (actions) actions.insertBefore(gateBtn, actions.firstChild);
   else document.body.appendChild(gateBtn);
@@ -105,11 +111,16 @@
   function refreshBtn() {
     var s = readSession();
     if (s) {
-      gateBtn.textContent = '已激活 · ' + s.label + ' · ' + remain(s.exp);
+      var full = '已激活 · ' + s.label + ' · ' + remain(s.exp);
+      gateLong.textContent = full;
+      gateShort.textContent = '已激活';
+      gateBtn.title = full;
       gateBtn.style.background = '#12a05c';
       gateBtn.style.boxShadow = '0 6px 16px rgba(18,160,92,.3)';
     } else {
-      gateBtn.textContent = '输入卡密解锁下载';
+      gateLong.textContent = '输入卡密解锁下载';
+      gateShort.textContent = '输入卡密';
+      gateBtn.title = '点击输入卡密';
       gateBtn.style.background = '#ffb020';
       gateBtn.style.boxShadow = '0 6px 16px rgba(255,176,32,.35)';
     }
