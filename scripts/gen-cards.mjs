@@ -10,6 +10,7 @@
  * --plan  ：d1 = 1 天，d7 = 7 天，life = 永久
  * --count ：数量（1-1000）
  * --out   ：把卡密逐行写入文件（可选；不写则打印到终端）
+ * 卡密格式：PD1.xxxxxxxxxxxxxx（18 个字符，短码）
  *
  * 注意：CARD_SECRET 必须与部署环境（如 Vercel 环境变量）里配置的完全一致。
  */
@@ -44,16 +45,19 @@ if (!PLANS.has(plan)) {
 const count = Math.max(1, Math.min(1000, parseInt(getArg('count', '1'), 10) || 1));
 const out = getArg('out', '');
 
-function sign(part) {
-  return crypto.createHmac('sha256', secret).update(part).digest('base64url');
+// 短卡密：PD1. + base64url(4 字节 payload + 6 字节 HMAC 截断) = 18 个字符
+// payload = [套餐码 1 字节, 随机数 3 字节]；套餐码：1=d1，2=d7，3=life
+const PLAN_CODE = { d1: 1, d7: 2, life: 3 };
+
+function makeCard() {
+  const payload = Buffer.concat([Buffer.from([PLAN_CODE[plan]]), crypto.randomBytes(3)]);
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest().subarray(0, 6);
+  return 'PD1.' + Buffer.concat([payload, sig]).toString('base64url');
 }
 
 const codes = [];
 for (let i = 0; i < count; i++) {
-  const payload = Buffer.from(
-    JSON.stringify({ p: plan, n: crypto.randomBytes(6).toString('hex') })
-  ).toString('base64url');
-  codes.push(`PD1C.${payload}.${sign(payload)}`);
+  codes.push(makeCard());
 }
 
 if (out) {

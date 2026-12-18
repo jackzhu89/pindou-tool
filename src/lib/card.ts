@@ -33,12 +33,41 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(ba, bb);
 }
 
+const PLAN_BY_CODE: Record<number, Plan> = { 1: 'd1', 2: 'd7', 3: 'life' };
+
 /**
- * 校验卡密。卡密格式：PD1C.<base64url(payload)>.<hmac>
- * payload = { p: 'd1' | 'd7' | 'life', n: <随机串> }
+ * 校验卡密。支持两种格式：
+ * 1) 短卡密：PD1.<base64url(4 字节 payload + 6 字节 HMAC 截断)>（18 个字符）
+ *    payload = [套餐码 1 字节(1=d1,2=d7,3=life), 随机数 3 字节]
+ * 2) 旧长卡密：PD1C.<base64url(payload)>.<hmac>（兼容保留）
  */
 export function verifyCard(code: string): { ok: true; plan: Plan } | { ok: false; error: string } {
-  const parts = code.trim().split('.');
+  const c = code.trim();
+
+  // ---- 短卡密 ----
+  if (c.startsWith('PD1.')) {
+    const m = /^PD1\.([A-Za-z0-9_-]{14})$/.exec(c);
+    if (!m) return { ok: false, error: '卡密格式不正确' };
+    const raw = Buffer.from(m[1], 'base64url');
+    if (raw.length !== 10) return { ok: false, error: '卡密无效' };
+    const payload = raw.subarray(0, 4);
+    const sig = raw.subarray(4);
+    let expected: Buffer;
+    try {
+      expected = crypto.createHmac('sha256', getSecret()).update(payload).digest().subarray(0, 6);
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : '服务未配置' };
+    }
+    if (sig.length !== expected.length || !crypto.timingSafeEqual(sig, expected)) {
+      return { ok: false, error: '卡密无效' };
+    }
+    const plan = PLAN_BY_CODE[payload[0]];
+    if (!plan) return { ok: false, error: '卡密无效' };
+    return { ok: true, plan };
+  }
+
+  // ---- 旧长卡密（兼容） ----
+  const parts = c.split('.');
   if (parts.length !== 3 || parts[0] !== 'PD1C') {
     return { ok: false, error: '卡密格式不正确' };
   }
