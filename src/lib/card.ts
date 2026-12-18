@@ -26,20 +26,12 @@ function sign(part: string): string {
   return crypto.createHmac('sha256', getSecret()).update(part).digest('base64url');
 }
 
-function safeEqual(a: string, b: string): boolean {
-  const ba = Buffer.from(a);
-  const bb = Buffer.from(b);
-  if (ba.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ba, bb);
-}
-
 const PLAN_BY_CODE: Record<number, Plan> = { 1: 'd1', 2: 'd7', 3: 'life' };
 
 /**
- * 校验卡密。支持两种格式：
- * 1) 短卡密：PD1.<base64url(4 字节 payload + 6 字节 HMAC 截断)>（18 个字符）
- *    payload = [套餐码 1 字节(1=d1,2=d7,3=life), 随机数 3 字节]
- * 2) 旧长卡密：PD1C.<base64url(payload)>.<hmac>（兼容保留）
+ * 校验卡密。卡密格式：PD1.<base64url(4 字节 payload + 6 字节 HMAC 截断)>（18 个字符）
+ * payload = [套餐码 1 字节(1=d1,2=d7,3=life), 随机数 3 字节]
+ * 注：旧的 PD1C. 长卡密已作废，不再接受。
  */
 export function verifyCard(code: string): { ok: true; plan: Plan } | { ok: false; error: string } {
   const c = code.trim();
@@ -66,34 +58,7 @@ export function verifyCard(code: string): { ok: true; plan: Plan } | { ok: false
     return { ok: true, plan };
   }
 
-  // ---- 旧长卡密（兼容） ----
-  const parts = c.split('.');
-  if (parts.length !== 3 || parts[0] !== 'PD1C') {
-    return { ok: false, error: '卡密格式不正确' };
-  }
-  const payload = parts[1];
-  const sig = parts[2];
-
-  let expected: string;
-  try {
-    expected = sign(payload);
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : '服务未配置' };
-  }
-  if (!safeEqual(sig, expected)) {
-    return { ok: false, error: '卡密无效' };
-  }
-
-  let data: { p?: string } | null = null;
-  try {
-    data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-  } catch {
-    data = null;
-  }
-  if (!data || typeof data.p !== 'string' || !(data.p in PLAN_MS)) {
-    return { ok: false, error: '卡密无效' };
-  }
-  return { ok: true, plan: data.p as Plan };
+  return { ok: false, error: '卡密格式不正确' };
 }
 
 /**
