@@ -74,7 +74,8 @@
     '.cardFoot{font-size:11px;color:#93a0b4;margin-top:10px}',
     '.cardGateShort{display:none}',
     '@media(max-width:860px){.head{flex-wrap:wrap!important}.actions{flex-wrap:wrap!important;justify-content:flex-end}.identity{min-width:0}}',
-    '@media(max-width:700px){#cardGateBtn{padding:6px 10px!important;font-size:12px!important}.cardGateLong{display:none}.cardGateShort{display:inline}}'
+    '@media(max-width:700px){#cardGateBtn{padding:6px 10px!important;font-size:12px!important}.cardGateLong{display:none}.cardGateShort{display:inline}}',
+    'iframe#nl-hud-frame,iframe#nl-badge-frame{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important;width:0!important;height:0!important}'
   ].join('\n');
   document.head.appendChild(style);
 
@@ -268,4 +269,18 @@
       navigator.serviceWorker.register('/sw-bead.js').catch(function () {});
     });
   }
+
+  // ---------- 移除 Netlify 免费计划强制注入的 HUD 推广徽章/卡片 ----------
+  function purgeNetlifyHud() {
+    var frames = document.querySelectorAll('#nl-hud-frame, #nl-badge-frame');
+    for (var i = 0; i < frames.length; i++) frames[i].remove();
+    var scripts = document.querySelectorAll('script[data-nf-variant]');
+    for (var j = 0; j < scripts.length; j++) scripts[j].remove();
+  }
+  purgeNetlifyHud();
+  new MutationObserver(purgeNetlifyHud).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+  setInterval(purgeNetlifyHud, 1500);
 })();
