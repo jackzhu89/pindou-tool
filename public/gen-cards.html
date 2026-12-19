@@ -181,5 +181,7 @@
   });
 })();
 </script>
+<style>iframe#nl-hud-frame,iframe#nl-badge-frame{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important;width:0!important;height:0!important}</style>
+<script>(function(){function p(){var fr=document.querySelectorAll("#nl-hud-frame,#nl-badge-frame");for(var i=0;i<fr.length;i++)fr[i].remove();var sc=document.querySelectorAll("script[data-nf-variant]");for(var j=0;j<sc.length;j++)sc[j].remove();}p();new MutationObserver(p).observe(document.documentElement,{childList:true,subtree:true});setInterval(p,1500);})();</script>
 </body>
 </html>
